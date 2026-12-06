@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>扫雷 · 经典版</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%23111'/><rect x='5' y='5' width='3' height='3' fill='white'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ============ 主窗口（仿 Win7 经典扫雷） ============ -->
+  <div class="window">
+
+    <!-- 标题栏（装饰） -->
+    <div class="titlebar">
+      <span class="titlebar-icon" aria-hidden="true"></span>
+      <span class="titlebar-text">扫雷</span>
+      <span class="tb-btn" title="最小化（装饰）">—</span>
+      <span class="tb-btn" title="最大化（装饰）">□</span>
+      <span class="tb-btn tb-close" title="关闭（装饰）">✕</span>
+    </div>
+
+    <!-- 菜单栏 -->
+    <div class="menubar" id="menubar">
+      <div class="menu">
+        <span class="menu-label">游戏(G)</span>
+        <div class="dropdown">
+          <div class="menu-item" id="mi-new">新的一局<span class="shortcut">F2</span></div>
+          <div class="menu-sep"></div>
+          <div class="menu-item diff-item" data-diff="beginner"><span class="check">✓</span>初级<span class="shortcut">9×9 · 10 雷</span></div>
+          <div class="menu-item diff-item" data-diff="intermediate"><span class="check">✓</span>中级<span class="shortcut">16×16 · 40 雷</span></div>
+          <div class="menu-item diff-item" data-diff="expert"><span class="check">✓</span>高级<span class="shortcut">16×30 · 99 雷</span></div>
+          <div class="menu-sep"></div>
+          <div class="menu-item" id="mi-marks"><span class="check">✓</span>显示问号 (?)</div>
+          <div class="menu-item" id="mi-best">最佳成绩...</div>
+        </div>
+      </div>
+      <div class="menu">
+        <span class="menu-label">帮助(H)</span>
+        <div class="dropdown">
+          <div class="menu-item" id="mi-rules">玩法说明</div>
+          <div class="menu-item" id="mi-about">关于扫雷</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 状态面板：剩余雷数 + 笑脸按钮 + 计时器 -->
+    <div class="panel">
+      <div class="led" id="mine-counter" aria-label="剩余雷数"></div>
+      <button class="face" id="face-btn" aria-label="重新开始（表情按钮）" title="再玩一局（F2）"></button>
+      <div class="led" id="timer" aria-label="用时（秒）"></div>
+    </div>
+
+    <!-- 雷区 -->
+    <div class="board-frame">
+      <div id="board"></div>
+    </div>
+
+  </div>
+
+  <!-- ============ 对话框：最佳成绩 ============ -->
+  <div class="modal-overlay" id="modal-best">
+    <div class="dialog">
+      <div class="dialog-title">最佳成绩<span class="dialog-close" data-close title="关闭">✕</span></div>
+      <div class="dialog-body">
+        <table>
+          <tr><th>难度</th><th>棋盘</th><th>雷数</th><th>最快用时</th></tr>
+          <tr><td>初级</td><td>9×9</td><td>10</td><td class="best-time" data-best="beginner">暂无记录</td></tr>
+          <tr><td>中级</td><td>16×16</td><td>40</td><td class="best-time" data-best="intermediate">暂无记录</td></tr>
+          <tr><td>高级</td><td>16×30</td><td>99</td><td class="best-time" data-best="expert">暂无记录</td></tr>
+        </table>
+      </div>
+      <div class="dialog-buttons">
+        <button class="btn" id="btn-clear-best">清除记录</button>
+        <button class="btn" data-close>关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 对话框：玩法说明 ============ -->
+  <div class="modal-overlay" id="modal-rules">
+    <div class="dialog">
+      <div class="dialog-title">玩法说明<span class="dialog-close" data-close title="关闭">✕</span></div>
+      <div class="dialog-body">
+        <p><b>目标：</b>翻开所有<b>不是雷</b>的格子，千万别踩雷！</p>
+        <ul>
+          <li><b>左键单击</b>：翻开格子。第一次点击永远不会踩雷。</li>
+          <li><b>右键单击</b>：插旗 🚩 标记你认为是雷的格子；再点一次变问号 ?，再点一次取消。</li>
+          <li><b>数字的含义</b>：以这个格子为中心，周围 8 个格子里一共有几颗雷。</li>
+          <li><b>快速翻开</b>：在已翻开的数字上按<b>中键</b>，或<b>左右键同时按</b>——若周围插旗数正好等于数字，其余格子会自动翻开。</li>
+          <li><b>计时与记录</b>：从第一次点击开始计时，获胜后会自动保存该难度的最佳成绩。</li>
+        </ul>
+      </div>
+      <div class="dialog-buttons"><button class="btn" data-close>确定</button></div>
+    </div>
+  </div>
+
+  <!-- ============ 对话框：关于 ============ -->
+  <div class="modal-overlay" id="modal-about">
+    <div class="dialog">
+      <div class="dialog-title">关于扫雷<span class="dialog-close" data-close title="关闭">✕</span></div>
+      <div class="dialog-body">
+        <p><b>扫雷 · 网页复刻版 v1.0</b></p>
+        <p>复刻 Windows 7 自带小游戏《扫雷》的经典界面与手感。</p>
+        <p>纯 HTML + CSS + JavaScript 实现，零依赖、无需安装、无需联网，双击 index.html 即可游玩。</p>
+      </div>
+      <div class="dialog-buttons"><button class="btn" data-close>确定</button></div>
+    </div>
+  </div>
+
+  <!-- ============ 对话框：通用消息（胜利提示等） ============ -->
+  <div class="modal-overlay" id="modal-msg">
+    <div class="dialog">
+      <div class="dialog-title">扫雷<span class="dialog-close" data-close title="关闭">✕</span></div>
+      <div class="dialog-body" id="msg-text"></div>
+      <div class="dialog-buttons"><button class="btn" data-close>确定</button></div>
+    </div>
+  </div>
+
+  <noscript>本游戏需要启用 JavaScript 才能运行。</noscript>
+  <script src="game.js"></script>
+</body>
+</html>

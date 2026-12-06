@@ -1,0 +1,6 @@
+.zcode-site/
+.zcode-site.json
+.DS_Store
+Thumbs.db
+node_modules/
+.vscode/

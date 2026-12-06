@@ -1,0 +1,271 @@
+/* =====================================================================
+ * 扫雷 · 网页复刻版 —— style.css
+ * 还原 Windows 7 经典扫雷的立体外观。
+ *
+ * 核心技巧（新手重点看这里）：
+ *   经典扫雷的“凸起/凹陷”立体感，其实只用了一条 CSS 规则——
+ *   给元素的四条边设置不同亮暗的颜色：
+ *     凸起（未翻开的格子）：上/左亮白，下/右暗灰  → 光从左上来
+ *     凹陷（面板、雷区边框）：上/左暗灰，下/右亮白
+ * ===================================================================== */
+
+/* ---------- 全局变量：想调格子大小、数字颜色，改这里就行 ---------- */
+:root {
+  --cell: 24px;            /* 每个格子的边长 */
+  --gray: #c0c0c0;         /* 经典扫雷的窗口灰 */
+  --light: #ffffff;        /* 受光面颜色 */
+  --dark: #7b7b7b;         /* 背光面颜色 */
+  /* 数字 1~8 的经典配色 */
+  --n1: #0000ff; --n2: #008000; --n3: #ff0000; --n4: #000080;
+  --n5: #800000; --n6: #008080; --n7: #000000; --n8: #808080;
+}
+/* 屏幕较小时自动缩小格子，保证高级棋盘也能放下 */
+@media (max-width: 760px) { :root { --cell: 20px; } }
+@media (max-width: 560px) { :root { --cell: 18px; } }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  padding: 24px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(165deg, #3a6ea5 0%, #25567e 45%, #16334f 100%);
+  font-family: "Segoe UI", "Microsoft YaHei", Tahoma, Arial, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: auto;
+}
+
+/* ===================== 主窗口（凸起的灰色面板） ===================== */
+.window {
+  background: var(--gray);
+  border: 1px solid;
+  border-color: #dfdfdf #454545 #454545 #dfdfdf;
+  box-shadow:
+    inset 1px 1px 0 var(--light),
+    inset -1px -1px 0 #868686,
+    0 14px 34px rgba(0, 0, 0, .45);
+  padding: 3px;
+}
+
+/* ---------- 标题栏（装饰性，仿 Win7 磨砂玻璃） ---------- */
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 4px 0 6px;
+  margin: 2px 2px 0;
+  background: linear-gradient(180deg, #f5f8fc 0%, #dce9f6 12%, #bcd4ea 48%, #9fc0e0 52%, #c3d9ee 78%, #e6f0fa 100%);
+  border: 1px solid;
+  border-color: #fff #6f8cab #6f8cab #fff;
+}
+.titlebar-icon { width: 16px; height: 16px; display: flex; }
+.titlebar-icon svg { width: 16px; height: 16px; }
+.titlebar-text {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #17364f;
+  text-shadow: 0 0 5px #fff, 0 0 3px #fff, 0 0 2px #fff;
+}
+.tb-btn {
+  width: 24px; height: 19px;
+  text-align: center; line-height: 17px;
+  font-size: 11px; color: #123;
+  border: 1px solid #8397ad;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fdfeff, #d3dde8);
+  cursor: default;
+}
+.tb-close:hover { background: linear-gradient(180deg, #f8a9a9, #e06b6b); color: #fff; }
+
+/* ===================== 菜单栏 ===================== */
+.menubar { display: flex; position: relative; margin: 2px 2px 0; padding: 0 1px; }
+.menu { position: relative; }
+.menu-label { display: block; padding: 4px 10px; font-size: 13px; cursor: default; color: #111; }
+.menu.open > .menu-label, .menu-label:hover { background: #316ac5; color: #fff; }
+
+.dropdown {
+  display: none;
+  position: absolute;
+  top: 100%; left: 0;
+  z-index: 60;
+  min-width: 220px;
+  padding: 2px;
+  background: #f4f4f4;
+  border: 1px solid #6d6d6d;
+  box-shadow: 3px 3px 8px rgba(0, 0, 0, .35);
+}
+.menu.open .dropdown { display: block; }
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 5px 14px 5px 26px;
+  font-size: 13px;
+  color: #1a1a1a;
+  white-space: nowrap;
+  cursor: default;
+}
+.menu-item:hover { background: #316ac5; color: #fff; }
+.menu-item .check { position: absolute; left: 8px; }
+.menu-item .shortcut { margin-left: auto; color: #777; font-size: 12px; }
+.menu-item:hover .shortcut { color: #dce6f5; }
+.menu-sep { height: 1px; margin: 3px 2px; background: #fff; border-bottom: 1px solid #d8d8d8; }
+
+/* ============== 状态面板：LED 计数器 + 笑脸（凹陷的面板） ============== */
+.panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px;
+  padding: 4px 6px;
+  border: 2px solid;
+  border-color: #808080 var(--light) var(--light) #808080;  /* 凹陷：上左暗、下右亮 */
+}
+
+/* 七段数码管 LED 显示屏 */
+.led {
+  display: flex;
+  gap: 2px;
+  padding: 2px 3px;
+  background: #000;
+  line-height: 0;
+  border: 1px solid;
+  border-color: #808080 #fff #fff #808080;
+}
+.led .digit { width: 15px; height: 27px; }
+.led .seg { fill: #f00; }          /* 点亮的数码管段：红色 */
+.led .seg.off { fill: #2c0808; }   /* 未点亮的段：暗红残影 */
+
+/* 笑脸按钮（凸起，按下时凹陷） */
+.face {
+  width: 36px; height: 36px;
+  padding: 0;
+  background: var(--gray);
+  cursor: pointer;
+  border: 2px solid;
+  border-color: var(--light) var(--dark) var(--dark) var(--light);  /* 凸起 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.face:active, .face.pressed { border-color: var(--dark) var(--light) var(--light) var(--dark); }  /* 凹陷 */
+.face svg { width: 29px; height: 29px; pointer-events: none; }
+
+/* ===================== 雷区（凹陷的大边框 + 棋盘格子） ===================== */
+.board-frame {
+  margin: 0 6px 6px;
+  border: 3px solid;
+  border-color: #808080 var(--light) var(--light) #808080;  /* 凹陷 */
+}
+#board { display: grid; touch-action: manipulation; }
+
+.cell {
+  width: var(--cell);
+  height: var(--cell);
+  background: var(--gray);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Verdana, Tahoma, sans-serif;
+  font-weight: 700;
+  font-size: calc(var(--cell) * .68);
+  line-height: 1;
+}
+/* 未翻开的格子：凸起 */
+.cell.closed { border: 2px solid; border-color: var(--light) var(--dark) var(--dark) var(--light); }
+/* 按下未松开：压平 */
+.cell.closed.press { border: 1px solid var(--dark); }
+/* 已翻开的格子：平的，只剩一圈细灰线 */
+.cell.open { border: 1px solid #9b9b9b; }
+.cell svg { width: calc(var(--cell) * .68); height: calc(var(--cell) * .68); pointer-events: none; }
+.cell .q { color: #000; }
+/* 踩中的那颗雷：红底 */
+.cell.hit { background: #f00; }
+/* 插错的旗：盖上红叉 */
+.cell.wrong { position: relative; }
+.cell.wrong::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background:
+    linear-gradient(45deg,  transparent 44%, #f00 44%, #f00 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 44%, #f00 44%, #f00 58%, transparent 58%);
+}
+/* 数字 1~8 的颜色 */
+.n1 { color: var(--n1); } .n2 { color: var(--n2); } .n3 { color: var(--n3); } .n4 { color: var(--n4); }
+.n5 { color: var(--n5); } .n6 { color: var(--n6); } .n7 { color: var(--n7); } .n8 { color: var(--n8); }
+
+/* ===================== 对话框（仿 Win7 窗口） ===================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, .35);
+}
+.modal-overlay.show { display: flex; }
+
+.dialog {
+  min-width: 300px;
+  max-width: 440px;
+  max-height: 85vh;
+  overflow: auto;
+  background: #f0f0f0;
+  border: 1px solid #7a99b8;
+  border-radius: 5px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .5), inset 0 0 0 1px #fff;
+}
+.dialog-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #123;
+  background: linear-gradient(180deg, #f4f8fc, #d4e2ef);
+  border-bottom: 1px solid #a9bccd;
+  border-radius: 5px 5px 0 0;
+}
+.dialog-close {
+  width: 22px; height: 20px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 3px;
+  cursor: pointer;
+  font-weight: 400;
+}
+.dialog-close:hover { background: #e81123; color: #fff; }
+
+.dialog-body { padding: 14px 16px; font-size: 13.5px; line-height: 1.8; color: #222; }
+.dialog-body p { margin: 0 0 8px; }
+.dialog-body ul { padding-left: 20px; }
+.dialog-body li { margin-bottom: 6px; }
+.dialog-body table { border-collapse: collapse; width: 100%; }
+.dialog-body th, .dialog-body td { border: 1px solid #cfcfcf; padding: 5px 10px; text-align: center; font-size: 13px; }
+.dialog-body th { background: #e4e4e4; }
+
+.dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; }
+.btn {
+  min-width: 78px;
+  padding: 5px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  background: linear-gradient(180deg, #fdfdfd, #e2e2e2);
+  border: 1px solid #8e8f8f;
+  border-radius: 3px;
+}
+.btn:hover  { background: linear-gradient(180deg, #eaf6fd, #cbe8f6); border-color: #5b9dd6; }
+.btn:active { background: #d9d9d9; }
